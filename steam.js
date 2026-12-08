@@ -91,6 +91,10 @@
     .card .x { float: right; }
     .card.wide { width: 330px; } .card .line { margin: 4px 0; line-height: 1.4; }
     .card .tag.p { text-decoration: none; color: #04150d; background: var(--good); }
+    .card .verdict { display: inline-block; margin-right: 6px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .card .verdict.buy { color: #04150d; background: var(--good); } .card .verdict.lean_buy { color: var(--good); background: rgba(61,220,151,.16); }
+    .card .verdict.lean_wait { color: var(--warn); background: rgba(242,184,75,.16); } .card .verdict.wait { color: #231a00; background: var(--warn); }
+    .card .why { color: var(--muted); font-size: 12px; } .card a.soft { color: var(--accent); text-decoration: none; } .card a.soft:hover { text-decoration: underline; }
     button.b.small { height: 30px; padding: 0 13px; font-size: 13px; }
     .card .row { margin-top: 10px; }
     .card.ok { border-color: rgba(61,220,151,.4); } .card.bad { border-color: rgba(255,107,107,.4); }
@@ -520,6 +524,14 @@
             r.best?.shop && el("div", { textContent: "at " + r.best.shop }),
             r.atl != null && el("div", { textContent: "All-time low " + money(r.atl) + (r.best && r.best.price <= r.atl ? " (matched now)" : "") }),
             soc && soc.sharing > 0 && el("div", { className: "line", textContent: `${soc.owners} of ${soc.sharing} server member${soc.sharing === 1 ? "" : "s"} who share own this` + (soc.playing ? `, ${soc.playing} playing it now` : "") }),
+            r.advice && el("div", { className: "line" }, el("span", { className: "verdict " + r.advice.verdict, textContent: r.advice.label }),
+                el("span", { className: "why", textContent: r.advice.reasons[0] || "" })),
+            r.nextSale && el("div", { className: "line" }, "🗓️ ", el("a", { className: "soft", href: r.nextSale.url, target: "_blank", rel: "noopener noreferrer",
+                textContent: r.nextSale.live ? `${r.nextSale.name} is on now` + (r.nextSale.days ? `, ends in ${r.nextSale.days} day${r.nextSale.days === 1 ? "" : "s"}` : "")
+                    : `${r.nextSale.name} starts in ${r.nextSale.days} day${r.nextSale.days === 1 ? "" : "s"}` })),
+            r.canRun ? el("div", { className: "line", title: r.canRun.text }, `${r.canRun.icon} ${r.canRun.label} on your PC `,
+                el("a", { className: "soft", href: "https://steamvaluechecker.com/can-i-run?game=" + encodeURIComponent(name), target: "_blank", rel: "noopener noreferrer", textContent: "details" }))
+                : !r.pcSaved && el("div", { className: "line" }, el("a", { className: "soft", href: "https://steamvaluechecker.com/can-i-run?game=" + encodeURIComponent(name), target: "_blank", rel: "noopener noreferrer", textContent: "🖥️ Can I run it? Save your PC once to see" })),
             soc && soc.club && el("div", { className: "line", textContent: `📚 This month's game club pick (${soc.club.finished} finished)` }),
             el("div", { className: "row" }, buttons), note);
         close.addEventListener("click", () => card.remove());

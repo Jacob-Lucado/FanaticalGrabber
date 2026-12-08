@@ -4,7 +4,7 @@
 
 **Reveal, export and redeem your Fanatical keys without all the clicking.**
 
-![Version](https://img.shields.io/badge/version-2.12.0-ff9800)
+![Version](https://img.shields.io/badge/version-2.13.0-ff9800)
 ![Manifest](https://img.shields.io/badge/manifest-v3-107c41)
 ![Browsers](https://img.shields.io/badge/browsers-Chromium-66c0f4)
 ![Status](https://img.shields.io/badge/steam%20redeem-beta-orange)
@@ -51,6 +51,12 @@ Tick **Only keys I haven't exported** in that menu and a second export contains 
 | HTML | `.html` | Standalone, printable page with a table |
 | Excel | `.xlsx` | Written by a small built-in writer, no library needed |
 | Clipboard | n/a | Copies `Game \| Key` lines, no file downloaded |
+
+### New in 2.13
+On a Steam store page, the Steam Value Checker card now also tells you:
+- **Buy or wait:** "Buy now", "Leaning wait" and so on, with the main reason (how far it is above its 12-month low, and how it did in past Steam sales).
+- **The next big Steam sale:** when it starts, or how long the current one has left.
+- **Can I run it?** Save your PC once on the bot's dashboard (or with `/canirun`) and the card says whether your PC meets the game's minimum or recommended specs.
 
 ### New in 2.12
 - **Choose games:** tick the games you want under **Choose games** and the export holds only those.

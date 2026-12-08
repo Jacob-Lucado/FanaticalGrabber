@@ -9,7 +9,7 @@
     chrome.storage.local.get("whatsNew").then(({ whatsNew }) => {
         if (!whatsNew) return;
         const bar = document.createElement("div"); bar.className = "whatsnew";
-        const t = document.createElement("span"); t.textContent = `Updated to v${whatsNew}: prices and sale history on Steam pages, plus new alerts.`;
+        const t = document.createElement("span"); t.textContent = `Updated to v${whatsNew}: Steam pages now say whether to buy or wait, when the next big sale starts, and whether your PC can run the game.`;
         const x = document.createElement("button"); x.textContent = "Got it";
         x.addEventListener("click", () => { chrome.storage.local.remove("whatsNew"); bar.remove(); });
         bar.append(t, x); document.querySelector("header").after(bar);
