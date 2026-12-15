@@ -169,6 +169,20 @@ async function svcPost(path, body) {
     return { status: data.status ?? "ok", ...data };
 }
 
+/** Makes a 72-hour public page listing who can enter a giveaway for this key. Needs no account: only the game and its country codes are sent. */
+async function regionShare(share) {
+    const s = share && typeof share === "object" ? share : {};
+    const codes = v => (Array.isArray(v) ? v : []).map(c => String(c).toUpperCase()).filter(c => /^[A-Z]{2}$/.test(c)).slice(0, 300);
+    const body = { store: String(s.store ?? "").slice(0, 20), title: String(s.title ?? "").slice(0, 160), url: String(s.url ?? "").slice(0, 500), image: String(s.image ?? "").slice(0, 600), works: codes(s.works), blocked: codes(s.blocked) };
+    let res;
+    try { res = await fetch(`${SVC}/api/region-share`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); }
+    catch { return { status: "network", message: "Couldn't reach Steam Value Checker. Check your connection and try again." }; }
+    let data = {};
+    try { data = await res.json(); } catch { /* not json */ }
+    if (!res.ok || !data.url) return { status: "error", message: data.error || `Couldn't make the link (HTTP ${res.status}).` };
+    return { status: "ok", url: data.url, expires: data.expires };
+}
+
 async function gameInfo(appid, cc, name) {
     const { svcToken } = await chrome.storage.local.get("svcToken");
     if (!svcToken) return { status: "no_code" };
@@ -195,6 +209,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         : msg?.type === "game-info" ? gameInfo(Number(msg.appid), msg.cc, msg.name)
         : msg?.type === "wishlist-add" ? svcPost("/api/grabber/wishlist", { appid: Number(msg.appid), name: String(msg.name ?? "") })
         : msg?.type === "spotlight" ? svcPost("/api/grabber/spotlight", { appid: Number(msg.appid), name: String(msg.name ?? ""), cc: cleanCc(msg.cc) })
+        : msg?.type === "region-share" ? regionShare(msg.share)
         : null;
     if (!job) return;
     job.then(sendResponse).catch(err => sendResponse({ status: "error", message: err.message }));

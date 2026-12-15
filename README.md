@@ -4,7 +4,7 @@
 
 **Reveal, export and redeem your Fanatical keys without all the clicking.**
 
-![Version](https://img.shields.io/badge/version-2.13.0-ff9800)
+![Version](https://img.shields.io/badge/version-2.14.0-ff9800)
 ![Manifest](https://img.shields.io/badge/manifest-v3-107c41)
 ![Browsers](https://img.shields.io/badge/browsers-Chromium-66c0f4)
 ![Status](https://img.shields.io/badge/steam%20redeem-beta-orange)
@@ -93,7 +93,7 @@ When a newer version is out, the Fanatical and Steam panels show a small notice 
 - **Price check on other stores:** on a Humble, GOG, Epic or Green Man Gaming game page, a card shows the cheapest price in every store we track, the all-time low, whether you own it, and (on request) the price in other regions for comparing. Only the game title and your link code are sent.
 - **Bundle check on Humble:** on a Humble bundle page, the games are priced at their cheapest in any store, minus what you own, with a plain "worth it / fair / skip" call and the price per new game.
 - **Toolbar popup tools** (each runs only when you press it): add the Steam games that are free to keep right now to your account, see wishlist games on sale, sync your Steam library to the bot without an API key (works with a private profile), find spare keys for games you already own, and a spare-copy board for your server. Keys never leave your browser; the board only holds game names.
-- **Region check on Fanatical:** on a Fanatical game or bundle page, a Check all regions button shows every country the key does and does not activate in, with a box to look up one country. It reads the same region list Fanatical's own box uses.
+- **Region check on Fanatical:** on a Fanatical game or bundle page, a Check all regions button shows every country the key does and does not activate in, with a box to look up one country. It reads the same region list Fanatical's own box uses. **Make giveaway link** turns the result into a public page on steamvaluechecker.com that shows who can enter (it lasts 72 hours), handy for giveaway posts.
 - **Automatic claiming (optional, off by default):** adds new free-to-keep Steam games to your account every half hour while you're signed in to Steam.
 - **Playtest and demo badge:** on a Steam game page a green badge links to a playtest, beta or demo that is open right now.
 - **Your server's games:** the card shows how many members of your server who share their library own the game, and how many are playing it right now. Only counts, only people who opted in with `/alerts share`.
@@ -198,13 +198,13 @@ Possible statuses in the report:
 | `cookies` | Read your Steam `sessionid` to redeem keys on your account |
 | `alarms` | The half-hourly check for the toolbar number, and automatic claiming if you switch it on |
 | `https://store.steampowered.com/*` | Send redeem requests to Steam, show the batch redeem panel and read which games your account owns |
-| `https://steamvaluechecker.com/*` | Everything the linked bot does: prices, your library, the toolbar number, the update check |
+| `https://steamvaluechecker.com/*` | Everything the linked bot does: prices, your library, the toolbar number, the update check, and giveaway region links |
 | Fanatical, Humble, GOG, Epic and Green Man Gaming pages | Show the panels and price cards on the pages you open there |
 
 **Privacy summary**
 - Keys are read from the page you have open and used only for the actions you trigger. They are sent to Steam **only** when you click Redeem, and never to the developer.
 - Revealed, redeemed and exported keys are remembered in your browser's local extension storage, and you can clear them.
-- Without a link to the Steam Value Checker bot, the only thing the extension asks the developer's site is which version is newest.
+- Without a link to the Steam Value Checker bot, the only thing the extension asks the developer's site is which version is newest, plus the game and its country list when you press **Make giveaway link** (no account details; the page is deleted after 72 hours).
 - Once you link the bot, game titles, Steam game numbers and your link code are sent to steamvaluechecker.com for prices, your library and the toolbar number. The privacy policy lists each case.
 - No analytics, no ads, nothing sold.
 

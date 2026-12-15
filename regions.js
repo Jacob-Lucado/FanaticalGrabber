@@ -1,6 +1,7 @@
 // Region check for Fanatical game and bundle pages. Fanatical makes you pick each country in its "Check Regions" box one at a time.
 // This reads the same list the page uses (one request to Fanatical's own product data) and shows every country at once.
-// Nothing is sent anywhere else.
+// Nothing is sent anywhere else, except when someone presses "Make giveaway link": then the game, its store page and the
+// country codes go to steamvaluechecker.com to make a public 72-hour page (no account details).
 (() => {
     if (window.__fgRegions) return; window.__fgRegions = true;
     if (!/(^|\.)(fanatical|greenmangaming|humblebundle)\.com$/.test(location.hostname)) return; // the same script file ships with the other stores, which have no region check
@@ -117,6 +118,13 @@
       .game:hover { background: rgba(255,255,255,.11); border-color: rgba(255,255,255,.45); } .game b { font-size: 14px; line-height: 1.3; } .game small { color: #a8a8a8; font-size: 12px; }
       .badge { align-self: flex-start; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; padding: 3px 10px; border-radius: 99px; }
       .b-good { background: rgba(61,220,151,.18); color: #3ddc97; } .b-warn { background: rgba(255,184,77,.18); color: #ffb84d; } .b-bad { background: rgba(255,107,107,.18); color: #ff6b6b; }
+      .share { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 18px; padding: 12px 14px; border-radius: 14px; background: linear-gradient(90deg, rgba(255,152,0,.12), rgba(255,255,255,.03)); border: 1px solid rgba(255,152,0,.35); }
+      .share .txt { flex: 1; min-width: 220px; font-size: 13px; color: #d6d6d6; } .share .txt b { display: block; color: #fff; font-size: 14px; }
+      .share .go, .share .ghost { padding: 9px 16px; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 750; cursor: pointer; white-space: nowrap; text-decoration: none; }
+      .share .go { border: 0; color: #111; background: linear-gradient(90deg, #ffa726, #f57c00); } .share .go:disabled { opacity: .6; cursor: default; }
+      .share .ghost { border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.06); color: #f2f2f2; } .share .ghost:hover { background: rgba(255,255,255,.14); }
+      .share input { flex: 1; min-width: 220px; padding: 9px 12px; font: inherit; font-size: 13px; color: #fff; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.3); border-radius: 10px; }
+      .share .err { flex-basis: 100%; color: #ff6b6b; font-size: 12px; }
       .foot { padding: 12px 26px; border-top: 1px solid rgba(255,255,255,.14); font-size: 12px; color: #a8a8a8; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; }
       @media (max-width: 640px) { .tiles { grid-template-columns: 1fr 1fr 1fr; } .cols { grid-template-columns: 1fr; } .head h2 { font-size: 19px; } .tile strong { font-size: 22px; } }
     `;
@@ -143,8 +151,49 @@
     }
     const chips = list => el("div", { className: "chips" }, ...(list.length ? list.map(c => el("span", { className: "chip", textContent: c.name })) : [el("span", { className: "none", textContent: "None" })]));
 
+    /** "Make giveaway link": a public page on Steam Value Checker that shows who can enter, for 72 hours. */
+    function shareBar(res, title) {
+        const store = GMG ? "gmg" : HUMBLE ? "humble" : "fanatical";
+        const bar = el("div", { className: "share" });
+        const intro = () => {
+            const go = el("button", { className: "go", type: "button", textContent: "Make giveaway link" });
+            bar.replaceChildren(el("div", { className: "txt" }, el("b", { textContent: "Running a giveaway?" }), "Get a link that shows which countries can enter. Anyone can open it, and it lasts 72 hours."), go);
+            go.addEventListener("click", async () => {
+                go.disabled = true; go.textContent = "Making link…";
+                const image = document.querySelector('meta[property="og:image"]')?.content || "";
+                let r = null;
+                try {
+                    r = await chrome.runtime.sendMessage({ type: "region-share", share: { store, title: title || cleanTitle(), url: location.origin + location.pathname, image,
+                        works: res.works.map(c => c.code), blocked: res.blocked.map(c => c.code) } });
+                } catch { r = null; }
+                if (!r?.url) {
+                    go.disabled = false; go.textContent = "Try again";
+                    bar.querySelector(".err")?.remove();
+                    bar.append(el("div", { className: "err", textContent: r?.message || "Couldn't make the link. Check your connection and try again." }));
+                    return;
+                }
+                done(r.url);
+            });
+        };
+        const done = link => {
+            const box = el("input", { type: "text", value: link, readOnly: true, "aria-label": "Giveaway link" });
+            const copy = el("button", { className: "go", type: "button", textContent: "Copy link" });
+            const open = el("a", { className: "ghost", href: link, target: "_blank", rel: "noopener", textContent: "Open" });
+            box.addEventListener("focus", () => box.select());
+            copy.addEventListener("click", async () => {
+                try { await navigator.clipboard.writeText(link); copy.textContent = "Copied"; }
+                catch { box.focus(); box.select(); copy.textContent = "Press Ctrl+C"; }
+                setTimeout(() => { copy.textContent = "Copy link"; }, 1600);
+            });
+            bar.replaceChildren(box, copy, open, el("div", { className: "txt", textContent: "Paste it in your giveaway post. The page expires in 72 hours." }));
+            copy.click();
+        };
+        intro();
+        return bar;
+    }
+
     /** One game or bundle: verdict, numbers, and both country lists. */
-    function singleBody(res) {
+    function singleBody(res, title) {
         const total = res.works.length + res.blocked.length, pct = total ? (res.works.length / total) * 100 : 0;
         const mode = res.global ? "good" : !res.works.length ? "bad" : res.blocked.length < res.works.length ? "warn" : "bad";
         const head = res.global ? ["✓", "Global: activates everywhere", `No country is blocked. All ${total} checked.`]
@@ -154,7 +203,7 @@
             el("div", { className: "tiles" }, el("div", { className: "tile" }, el("i", { textContent: "Works in" }), el("strong", { className: "good", textContent: String(res.works.length) })),
                 el("div", { className: "tile" }, el("i", { textContent: "Blocked in" }), el("strong", { className: res.blocked.length ? "bad" : "", textContent: String(res.blocked.length) })),
                 el("div", { className: "tile" }, el("i", { textContent: "Countries checked" }), el("strong", { textContent: String(total) }))),
-            el("div", { className: "meter", title: `${Math.round(pct)}% of countries` }, el("span", { style: `width:${pct}%` }))];
+            el("div", { className: "meter", title: `${Math.round(pct)}% of countries` }, el("span", { style: `width:${pct}%` })), shareBar(res, title)];
         if (!res.global) {
             const mk = (cls, label, list) => el("div", { className: "pane " + cls }, el("h3", { className: cls === "p-good" ? "good" : "bad" }, label, el("em", { textContent: String(list.length) })), chips(list));
             nodes.push(el("div", { className: "cols" + (!res.works.length || !res.blocked.length ? " one" : "") }, ...(res.works.length ? [mk("p-good", "Works in", res.works)] : []), ...(res.blocked.length ? [mk("p-bad", "Doesn't work in", res.blocked)] : [])));
@@ -181,7 +230,7 @@
             const r = await fetch(`/api/products-group/${encodeURIComponent(slug)}/${encodeURIComponent(lang)}`, { credentials: "omit" });
             if (!r.ok) throw new Error("http");
             const product = await r.json(), res = analyze(product, allCountries([...(product.regions_included || []), ...(product.regions_excluded || [])]));
-            const body = singleBody(res);
+            const body = singleBody(res, product.name || cleanTitle());
             if (Array.isArray(product.editions) && product.editions.some(e => (e.regions_included?.length || 0) + (e.regions_excluded?.length || 0) > 0)) body.push(el("div", { className: "none", style: "margin-top:14px", textContent: "Some editions have their own region list. This is the main one." }));
             const foot = await footWith();
             lastView = () => { openModal(); paint({ title: product.name || cleanTitle(), body, foot }); };
@@ -225,7 +274,7 @@
                 return bodyNodes;
             };
             const paint2 = f => paint({ eyebrow: "Region check · build your own bundle", title, body: list(f), foot });
-            const detail = g => { const bk = el("button", { className: "bk", textContent: "← All games" }); bk.addEventListener("click", () => paint2("all")); paint({ eyebrow: "Region check", title: g.name, back: bk, body: singleBody(g.res), foot }); };
+            const detail = g => { const bk = el("button", { className: "bk", textContent: "← All games" }); bk.addEventListener("click", () => paint2("all")); paint({ eyebrow: "Region check", title: g.name, back: bk, body: singleBody(g.res, g.name), foot }); };
             lastView = () => { openModal(); paint2("all"); };
             lastView();
         } catch { openModal(); paint({ title: cleanTitle() || "Region check", body: [el("div", { className: "verdict v-warn" }, el("div", { className: "ic", textContent: "!" }), el("div", {}, el("b", { textContent: "Couldn't read this bundle's games" }), el("span", { textContent: "Try again in a moment." })))] }); }
